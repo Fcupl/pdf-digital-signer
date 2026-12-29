@@ -1,0 +1,8 @@
+{
+  "name": "PDF Digital Signer (PKCS#12)",
+  "short_name": "PDF Signer",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb"
+}
