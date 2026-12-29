@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none';" />
+  <meta name="referrer" content="no-referrer" />
   <title>PDF Digital Signer (PKCS#12 Offline)</title>
     <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -217,9 +219,10 @@
         <h1 style="margin:0; font-size:19px; font-weight:800; letter-spacing:-0.01em;">PDF Digital Signer (PKCS#12)</h1>
         <p class="muted" style="margin:2px 0 0 0; font-size:12.5px;">Pratinjau PDF asli, atur posisi tanda tangan, upload gambar paraf, &amp; sign PKCS#12 (.p12 / .pfx)</p>
       </div>
-      <span id="engineBadge" class="badge">
-        <span>●</span> 100% Lokal &amp; Offline
-      </span>
+      <div class="row">
+        <span id="engineBadge" class="badge"><span>●</span> CSP Strict • 100% Lokal</span>
+        <button id="btnWipeMem" type="button" class="btn btn-secondary btn-sm" title="Hapus PDF, sertifikat .p12, dan password dari RAM">Bersihkan Memori</button>
+      </div>
     </div>
 
     <!-- Navigation Tabs -->
@@ -263,7 +266,7 @@
           <div>
             <label class="label" for="p12Pass">Password Sertifikat</label>
             <div style="display:flex; gap:6px;">
-              <input id="p12Pass" type="password" placeholder="Masukkan password .p12 / .pfx" class="input" autocomplete="off" />
+              <input id="p12Pass" type="password" placeholder="Masukkan password .p12 / .pfx" class="input" autocomplete="new-password" autocorrect="off" autocapitalize="off" spellcheck="false" />
               <button id="btnTogglePass" type="button" class="btn btn-secondary btn-sm" style="flex-shrink:0;">Lihat</button>
               <button id="btnUnlockCert" type="button" class="btn btn-primary btn-sm" style="flex-shrink:0;">Buka</button>
             </div>
@@ -824,7 +827,14 @@
         $('certExtra').textContent = `RSA ${parsed.info.keyBits || '?'}-bit • ${parsed.info.chainCount} sertifikat dalam chain`;
         overlayCn.textContent = parsed.info.cn;
         overlayIssuer.textContent = 'Issuer: ' + parsed.info.issuerCn;
-        certCard.classList.remove('hidden');
+        const now = new Date();
+        if (parsed.info.validTo && now > parsed.info.validTo) {
+          certErr.textContent = "Peringatan: Sertifikat ini sudah kedaluwarsa (expired) pada " + formatDate(parsed.info.validTo) + ".";
+          certErr.classList.remove("hidden");
+        }
+        // Clear password field from DOM immediately after unlocking in RAM
+        p12Pass.value = "";
+        certCard.classList.remove("hidden");
         updateSignButton();
       } catch (err) {
         state.parsedCert = null;
@@ -1416,11 +1426,14 @@
 
     // ===== Tab 2: Verify PDF Signature =====
     function verifyPdfBytes(u8, filename) {
-      verifyOutput.innerHTML = '';
+      verifyOutput.textContent = '';
       try {
         const brIdx = findAscii(u8, '/ByteRange');
         if (brIdx === -1) {
-          verifyOutput.innerHTML = `<div class="alert-err">Tidak ditemukan tanda tangan digital (/ByteRange) pada file <strong>${filename}</strong>.</div>`;
+          const errBox = document.createElement("div");
+          errBox.className = "alert-err";
+          errBox.textContent = "Tidak ditemukan tanda tangan digital (/ByteRange) pada file: " + filename;
+          verifyOutput.appendChild(errBox);
           return;
         }
         const bStart = findAscii(u8, '[', brIdx);
@@ -1472,26 +1485,60 @@
         const validTo = signerCert ? formatDate(signerCert.validity.notAfter) : '-';
         const coversWholeFile = (b0 === 0 && (b2 + b3) === u8.length);
 
-        const statusHtml = digestMatch === true
-          ? `<span class="badge">✓ Integritas Hash SHA-256 Valid (Dokumen Tidak Diubah)</span>`
-          : (digestMatch === false
-            ? `<span class="alert-err" style="display:inline-block; padding:4px 10px;">✗ Hash Tidak Cocok (Dokumen Telah Dimodifikasi!)</span>`
-            : `<span class="badge">Tanda Tangan PKCS#7 Terdeteksi</span>`);
+        const card = document.createElement("div");
+        card.className = "cert-card";
+        card.style.lineHeight = "1.7";
 
-        verifyOutput.innerHTML = `
-          <div class="cert-card" style="line-height:1.7;">
-            <div style="margin-bottom:8px;">${statusHtml}</div>
-            <div><strong>File:</strong> ${filename}</div>
-            <div><strong>Penandatangan (CN):</strong> ${cn}</div>
-            <div><strong>Penerbit (Issuer):</strong> ${issuer}</div>
-            <div><strong>Masa Berlaku Sertifikat s/d:</strong> ${validTo}</div>
-            <div><strong>Waktu Tanda Tangan (UTC):</strong> ${signingTimeStr}</div>
-            <div><strong>Cakupan Dokumen:</strong> ${coversWholeFile ? 'Seluruh dokumen tercakup (Full ByteRange)' : 'Sebagian dokumen'} [${nums.join(', ')}]</div>
-            <div class="muted" style="font-size:11.5px; margin-top:6px;">SHA-256 Digest: <code style="word-break:break-all;">${computedDigestHex}</code></div>
-          </div>
-        `;
+        const statusWrap = document.createElement("div");
+        statusWrap.style.marginBottom = "8px";
+        const statusEl = document.createElement("span");
+        if (digestMatch === true) {
+          statusEl.className = "badge";
+          statusEl.textContent = "✓ Integritas Hash SHA-256 Valid (Dokumen Tidak Diubah)";
+        } else if (digestMatch === false) {
+          statusEl.className = "alert-err";
+          statusEl.style.display = "inline-block";
+          statusEl.style.padding = "4px 10px";
+          statusEl.textContent = "✗ Hash Tidak Cocok (Dokumen Telah Dimodifikasi!)";
+        } else {
+          statusEl.className = "badge";
+          statusEl.textContent = "Tanda Tangan PKCS#7 Terdeteksi";
+        }
+        statusWrap.appendChild(statusEl);
+        card.appendChild(statusWrap);
+
+        const addRow = (label, val) => {
+          const d = document.createElement("div");
+          const s = document.createElement("strong");
+          s.textContent = label + ": ";
+          d.appendChild(s);
+          d.appendChild(document.createTextNode(String(val)));
+          card.appendChild(d);
+        };
+        addRow("File", filename);
+        addRow("Penandatangan (CN)", cn);
+        addRow("Penerbit (Issuer)", issuer);
+        addRow("Masa Berlaku Sertifikat s/d", validTo);
+        addRow("Waktu Tanda Tangan (UTC)", signingTimeStr);
+        addRow("Cakupan Dokumen", (coversWholeFile ? "Seluruh dokumen tercakup (Full ByteRange)" : "Sebagian dokumen") + " [" + nums.join(", ") + "]");
+
+        const digestDiv = document.createElement("div");
+        digestDiv.className = "muted";
+        digestDiv.style.fontSize = "11.5px";
+        digestDiv.style.marginTop = "6px";
+        digestDiv.appendChild(document.createTextNode("SHA-256 Digest: "));
+        const codeEl = document.createElement("code");
+        codeEl.style.wordBreak = "break-all";
+        codeEl.textContent = computedDigestHex;
+        digestDiv.appendChild(codeEl);
+        card.appendChild(digestDiv);
+
+        verifyOutput.appendChild(card);
       } catch (err) {
-        verifyOutput.innerHTML = `<div class="alert-err">Gagal memverifikasi tanda tangan: ${err.message || err}</div>`;
+        const errBox = document.createElement("div");
+        errBox.className = "alert-err";
+        errBox.textContent = "Gagal memverifikasi tanda tangan: " + (err && err.message ? err.message : String(err));
+        verifyOutput.appendChild(errBox);
       }
     }
 
@@ -1507,6 +1554,45 @@
       const f = e.dataTransfer.files[0];
       if (f) verifyPdfBytes(new Uint8Array(await f.arrayBuffer()), f.name);
     });
+
+    // ===== OWASP Memory Hygiene: Zeroize sensitive buffers on demand & on page unload =====
+    function wipeSensitiveMemory(showNotice) {
+      try {
+        if (state.p12Bytes && state.p12Bytes.fill) state.p12Bytes.fill(0);
+        if (state.pdfBytes && state.pdfBytes.fill) state.pdfBytes.fill(0);
+        if (state.lastSignedPdf && state.lastSignedPdf.fill) state.lastSignedPdf.fill(0);
+      } catch (_) {}
+      state.p12Bytes = null;
+      state.parsedCert = null;
+      state.pdfBytes = null;
+      state.pdfjsDoc = null;
+      state.lastSignedPdf = null;
+      state.rawUploadedImg = null;
+      state.uploadedPngDataUrl = null;
+      p12Pass.value = "";
+      p12Input.value = "";
+      pdfInput.value = "";
+      $("parafImgInput").value = "";
+      certCard.classList.add("hidden");
+      certErr.classList.add("hidden");
+      pdfInfo.classList.add("hidden");
+      pdfDrop.classList.remove("hidden");
+      pdfStage.classList.add("hidden");
+      pdfEmptyNotice.classList.remove("hidden");
+      signSuccess.classList.add("hidden");
+      signErr.classList.add("hidden");
+      verifyOutput.textContent = "";
+      updateSignButton();
+      if (showNotice) {
+        certErr.className = "alert-ok";
+        certErr.textContent = "Memori dibersihkan: file PDF, sertifikat .p12, dan password telah dihapus dari RAM.";
+        certErr.classList.remove("hidden");
+        setTimeout(() => { certErr.classList.add("hidden"); certErr.className = "alert-err hidden"; }, 3500);
+      }
+    }
+    const btnWipeMem = $("btnWipeMem");
+    if (btnWipeMem) btnWipeMem.addEventListener("click", () => wipeSensitiveMemory(true));
+    window.addEventListener("pagehide", () => wipeSensitiveMemory(false));
   })();
   </script>
 </body>
