@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none';" />
   <meta name="referrer" content="no-referrer" />
-  <title>PDF Digital Signer (PKCS#12 Offline)</title>
+  <title>Secure Doc Toolkit — PDF Digital Signer &amp; Watermark KTP (Offline)</title>
     <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="PDF Signer" />
@@ -216,8 +216,8 @@
     <!-- Header -->
     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
       <div>
-        <h1 style="margin:0; font-size:19px; font-weight:800; letter-spacing:-0.01em;">PDF Digital Signer (PKCS#12)</h1>
-        <p class="muted" style="margin:2px 0 0 0; font-size:12.5px;">Pratinjau PDF asli, atur posisi tanda tangan, upload gambar paraf, &amp; sign PKCS#12 (.p12 / .pfx)</p>
+        <h1 style="margin:0; font-size:19px; font-weight:800; letter-spacing:-0.01em;">Secure Doc Toolkit (Offline)</h1>
+        <p class="muted" style="margin:2px 0 0 0; font-size:12.5px;">Tanda Tangan Digital PDF (PKCS#12) &amp; Watermark KTP Anti-Penyalahgunaan • OWASP / WSTG / NIST</p>
       </div>
       <div class="row">
         <span id="engineBadge" class="badge"><span>●</span> CSP Strict • 100% Lokal</span>
@@ -227,7 +227,8 @@
 
     <!-- Navigation Tabs -->
     <div class="tabs">
-      <button id="tabSign" class="tab-btn active" type="button">Tanda Tangani PDF</button>
+      <button id="tabSign" class="tab-btn active" type="button">Sign PDF (.p12)</button>
+      <button id="tabKtp" class="tab-btn" type="button">Watermark KTP</button>
       <button id="tabVerify" class="tab-btn" type="button">Verifikasi PDF</button>
     </div>
 
@@ -432,6 +433,113 @@
       </button>
     </div>
 
+    <!-- ==================== TAB 3: WATERMARK KTP ==================== -->
+    <div id="panelKtp" class="hidden">
+      <div class="card">
+        <div class="step-title"><span class="step-num">1</span> Pilih Foto KTP / Dokumen Identitas</div>
+        <label id="ktpDrop" for="ktpInput" class="dropzone">
+          <div style="font-size:14px; font-weight:600;">Ketuk di sini untuk memilih foto KTP / Dokumen</div>
+          <div class="muted" style="font-size:12px; margin-top:4px;">JPG, PNG, WebP • Metadata EXIF/GPS otomatis dihapus (NIST SP 800-122)</div>
+        </label>
+        <input id="ktpInput" type="file" accept="image/*" class="sr-file-input" />
+        <div id="ktpInfo" class="hidden" style="margin-top:10px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; border-radius:10px; background:var(--background, #f8fafc); border:1px solid var(--border, #e2e8f0); font-size:12.5px;">
+          <div>
+            <strong id="ktpFileName">ktp.jpg</strong>
+            <span id="ktpMeta" class="muted" style="margin-left:6px;"></span>
+          </div>
+          <label for="ktpInput" class="btn btn-secondary btn-sm">Ganti Foto</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="step-title"><span class="step-num">2</span> Pengaturan Watermark &amp; Sensor PII</div>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="label" for="ktpText">Teks Keperluan Watermark</label>
+            <input id="ktpText" type="text" value="HANYA UNTUK VERIFIKASI" class="input" maxlength="80" autocomplete="off" />
+          </div>
+          <div>
+            <label class="label" for="ktpSubText">Instansi / Tujuan (Opsional)</label>
+            <input id="ktpSubText" type="text" placeholder="Contoh: BANK ABC / KPR" class="input" maxlength="60" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="label" for="ktpPattern">Pola Watermark</label>
+            <select id="ktpPattern" class="select">
+              <option value="tiled" selected>Diagonal Berulang (Paling Aman Anti-Crop)</option>
+              <option value="center">Diagonal Besar di Tengah</option>
+              <option value="cross">Garis Silang + Teks Diagonal</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="ktpColor">Warna Teks</label>
+            <select id="ktpColor" class="select">
+              <option value="#dc2626" selected>Merah Transparan (Direkomendasikan)</option>
+              <option value="#0f172a">Hitam Transparan</option>
+              <option value="#1d4ed8">Biru Transparan</option>
+              <option value="#ffffff">Putih Transparan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <label class="label">Opasitas: <span id="ktpOpacityVal">35%</span></label>
+            <input id="ktpOpacity" type="range" min="15" max="80" value="35" style="width:100%;" />
+          </div>
+          <div>
+            <label class="label">Ukuran Font: <span id="ktpSizeVal">28</span></label>
+            <input id="ktpFontSize" type="range" min="14" max="60" value="28" style="width:100%;" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:6px; font-size:12.5px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input id="ktpIncludeDate" type="checkbox" checked /> Sertakan Tanggal Hari Ini Otomatis
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; margin-left:8px;">
+            <input id="ktpRedactMode" type="checkbox" /> Mode Sensor (Tarik kotak hitam di atas foto untuk tutup NIK/Paraf)
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+          <div class="step-title" style="margin:0;"><span class="step-num">3</span> Pratinjau &amp; Simpan Hasil (Tanpa EXIF)</div>
+          <div class="row">
+            <button id="btnUndoRedact" type="button" class="btn btn-secondary btn-sm hidden">Undo Sensor</button>
+            <button id="btnClearRedact" type="button" class="btn btn-secondary btn-sm hidden">Hapus Semua Sensor</button>
+          </div>
+        </div>
+
+        <div class="pdf-stage-wrap">
+          <div id="ktpEmptyNotice" class="muted" style="padding:32px 12px; text-align:center; font-size:13px;">
+            Pilih foto KTP/dokumen di <strong>Langkah 1</strong> untuk melihat pratinjau watermark secara langsung.
+          </div>
+          <canvas id="ktpCanvas" class="hidden" style="max-width:100%; height:auto; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.12); touch-action:none;"></canvas>
+        </div>
+        <div id="ktpRedactHint" class="muted hidden" style="font-size:12px; margin-top:6px; text-align:center;">
+          Mode Sensor aktif: seret jari/mouse di atas foto untuk menutup bagian sensitif (NIK, tanda tangan, dll.).
+        </div>
+
+        <div class="grid-2" style="margin-top:12px; align-items:end;">
+          <div>
+            <label class="label" for="ktpFormat">Format Unduhan (EXIF &amp; GPS Otomatis Dihapus)</label>
+            <select id="ktpFormat" class="select">
+              <option value="image/jpeg" selected>JPEG (.jpg — ukuran ringkas, tanpa EXIF)</option>
+              <option value="image/png">PNG (.png — kualitas penuh, tanpa EXIF)</option>
+            </select>
+          </div>
+          <div class="row" style="justify-content:flex-end;">
+            <button id="btnShareKtp" type="button" class="btn btn-secondary hidden" disabled>Bagikan / Simpan (iPhone)</button>
+            <button id="btnDownloadKtp" type="button" class="btn btn-primary" disabled>Unduh KTP Watermark</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== TAB 2: VERIFY ==================== -->
     <div id="panelVerify" class="hidden">
       <div class="card">
@@ -606,8 +714,8 @@
     };
 
     const $ = id => document.getElementById(id);
-    const tabSign = $('tabSign'), tabVerify = $('tabVerify');
-    const panelSign = $('panelSign'), panelVerify = $('panelVerify');
+    const tabSign = $('tabSign'), tabKtp = $('tabKtp'), tabVerify = $('tabVerify');
+    const panelSign = $('panelSign'), panelKtp = $('panelKtp'), panelVerify = $('panelVerify');
     const pdfDrop = $('pdfDrop'), pdfInput = $('pdfInput'), pdfInfo = $('pdfInfo');
     const p12Input = $('p12Input'), p12Pass = $('p12Pass'), btnUnlockCert = $('btnUnlockCert');
     const certErr = $('certErr'), certCard = $('certCard');
@@ -628,13 +736,15 @@
 
     // ===== Tabs =====
     function switchTab(tab) {
-      const isSign = tab === 'sign';
-      tabSign.classList.toggle('active', isSign);
-      tabVerify.classList.toggle('active', !isSign);
-      panelSign.classList.toggle('hidden', !isSign);
-      panelVerify.classList.toggle('hidden', isSign);
+      tabSign.classList.toggle('active', tab === 'sign');
+      tabKtp.classList.toggle('active', tab === 'ktp');
+      tabVerify.classList.toggle('active', tab === 'verify');
+      panelSign.classList.toggle('hidden', tab !== 'sign');
+      panelKtp.classList.toggle('hidden', tab !== 'ktp');
+      panelVerify.classList.toggle('hidden', tab !== 'verify');
     }
     tabSign.addEventListener('click', () => switchTab('sign'));
+    tabKtp.addEventListener('click', () => switchTab('ktp'));
     tabVerify.addEventListener('click', () => switchTab('verify'));
 
     function updateSignButton() {
@@ -702,6 +812,11 @@
       try {
         const buf = await file.arrayBuffer();
         const u8 = new Uint8Array(buf);
+        // OWASP WSTG-INPV: Verify PDF magic bytes (%PDF-) and size limit (50 MB)
+        if (u8.length > 50 * 1024 * 1024) throw new Error("Ukuran file PDF melebihi batas aman 50 MB.");
+        if (u8.length < 5 || u8[0] !== 0x25 || u8[1] !== 0x50 || u8[2] !== 0x44 || u8[3] !== 0x46 || u8[4] !== 0x2D) {
+          throw new Error("File bukan dokumen PDF yang valid (header %PDF- tidak ditemukan).");
+        }
         const doc = await PDFLib.PDFDocument.load(u8, { ignoreEncryption: false });
         const pages = doc.getPages();
         state.pdfBytes = u8;
@@ -828,8 +943,13 @@
         overlayCn.textContent = parsed.info.cn;
         overlayIssuer.textContent = 'Issuer: ' + parsed.info.issuerCn;
         const now = new Date();
-        if (parsed.info.validTo && now > parsed.info.validTo) {
-          certErr.textContent = "Peringatan: Sertifikat ini sudah kedaluwarsa (expired) pada " + formatDate(parsed.info.validTo) + ".";
+        const certWarnings = [];
+        if (parsed.info.validTo && now > parsed.info.validTo) certWarnings.push("Sertifikat sudah kedaluwarsa pada " + formatDate(parsed.info.validTo) + ".");
+        if (parsed.info.validFrom && now < parsed.info.validFrom) certWarnings.push("Sertifikat belum memasuki masa berlaku.");
+        if (parsed.info.keyBits && parsed.info.keyBits < 2048) certWarnings.push("Panjang kunci RSA (" + parsed.info.keyBits + "-bit) di bawah standar NIST SP 800-57 minimal 2048-bit.");
+        if (certWarnings.length > 0) {
+          certErr.className = "alert-warn";
+          certErr.textContent = "Peringatan NIST/Keamanan: " + certWarnings.join(" ");
           certErr.classList.remove("hidden");
         }
         // Clear password field from DOM immediately after unlocking in RAM
@@ -1555,6 +1675,254 @@
       if (f) verifyPdfBytes(new Uint8Array(await f.arrayBuffer()), f.name);
     });
 
+
+    // ===== Tab 3: Watermark KTP / Dokumen (EXIF-Stripped + PII Redaction) =====
+    const ktpState = {
+      img: null,
+      fileName: "",
+      redactions: [], // [{x, y, w, h}] in canvas pixel coordinates
+      drawingRedact: false,
+      rx0: 0, ry0: 0, rx1: 0, ry1: 0,
+    };
+    const ktpInput = $("ktpInput"), ktpDrop = $("ktpDrop"), ktpInfo = $("ktpInfo");
+    const ktpCanvas = $("ktpCanvas"), ktpEmptyNotice = $("ktpEmptyNotice");
+    const ktpText = $("ktpText"), ktpSubText = $("ktpSubText"), ktpPattern = $("ktpPattern");
+    const ktpColor = $("ktpColor"), ktpOpacity = $("ktpOpacity"), ktpFontSize = $("ktpFontSize");
+    const ktpIncludeDate = $("ktpIncludeDate"), ktpRedactMode = $("ktpRedactMode");
+    const btnDownloadKtp = $("btnDownloadKtp"), btnShareKtp = $("btnShareKtp");
+    const btnUndoRedact = $("btnUndoRedact"), btnClearRedact = $("btnClearRedact");
+
+    function updateRedactButtons() {
+      const has = ktpState.redactions.length > 0;
+      btnUndoRedact.classList.toggle("hidden", !has);
+      btnClearRedact.classList.toggle("hidden", !has);
+    }
+
+    function renderKtpCanvas() {
+      if (!ktpState.img) return;
+      const img = ktpState.img;
+      // Clamp max dimension to 1800px to keep quality high while safe for iPhone Safari RAM
+      const maxDim = 1800;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      if (ktpCanvas.width !== w || ktpCanvas.height !== h) {
+        ktpCanvas.width = w;
+        ktpCanvas.height = h;
+      }
+      const ctx = ktpCanvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      // Draw PII Redaction boxes (NIST SP 800-122 Data Minimization)
+      ctx.save();
+      ctx.fillStyle = "#0f172a";
+      for (const r of ktpState.redactions) {
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+      }
+      if (ktpState.drawingRedact) {
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        const rx = Math.min(ktpState.rx0, ktpState.rx1);
+        const ry = Math.min(ktpState.ry0, ktpState.ry1);
+        const rw = Math.abs(ktpState.rx1 - ktpState.rx0);
+        const rh = Math.abs(ktpState.ry1 - ktpState.ry0);
+        ctx.fillRect(rx, ry, rw, rh);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = Math.max(2, w / 400);
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
+      ctx.restore();
+
+      // Build Watermark Text
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const dateStr = pad(now.getDate()) + "/" + pad(now.getMonth() + 1) + "/" + now.getFullYear();
+      const lines = [];
+      const mainTxt = ktpText.value.trim();
+      const subTxt = ktpSubText.value.trim();
+      if (mainTxt) lines.push(mainTxt.toUpperCase());
+      if (subTxt) lines.push(subTxt.toUpperCase());
+      if (ktpIncludeDate.checked) lines.push(dateStr);
+      if (lines.length === 0) return;
+
+      const opacity = (parseInt(ktpOpacity.value, 10) || 35) / 100;
+      const baseSize = parseInt(ktpFontSize.value, 10) || 28;
+      const fontPx = Math.max(12, Math.round(baseSize * (w / 800)));
+      const color = ktpColor.value || "#dc2626";
+      const pattern = ktpPattern.value || "tiled";
+
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = color;
+      ctx.strokeStyle = color;
+      ctx.font = "700 " + fontPx + "px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      const drawLinesAt = (cx, cy) => {
+        const lh = fontPx * 1.25;
+        const startY = cy - ((lines.length - 1) * lh) / 2;
+        for (let i = 0; i < lines.length; i++) {
+          ctx.fillText(lines[i], cx, startY + i * lh);
+        }
+      };
+
+      if (pattern === "tiled") {
+        const angle = -28 * (Math.PI / 180);
+        const diag = Math.hypot(w, h);
+        const maxLineW = Math.max(...lines.map(l => ctx.measureText(l).width));
+        const stepX = Math.max(maxLineW + fontPx * 2.5, w * 0.38);
+        const stepY = Math.max(lines.length * fontPx * 1.5 + fontPx * 2.2, h * 0.28);
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(angle);
+        for (let y = -diag; y <= diag; y += stepY) {
+          for (let x = -diag; x <= diag; x += stepX) {
+            drawLinesAt(x, y);
+          }
+        }
+      } else if (pattern === "center") {
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(-25 * (Math.PI / 180));
+        ctx.font = "800 " + Math.round(fontPx * 1.45) + "px -apple-system, BlinkMacSystemFont, sans-serif";
+        const lh = fontPx * 1.8;
+        const startY = -((lines.length - 1) * lh) / 2;
+        for (let i = 0; i < lines.length; i++) {
+          ctx.fillText(lines[i], 0, startY + i * lh);
+        }
+      } else if (pattern === "cross") {
+        ctx.lineWidth = Math.max(2, Math.round(w / 260));
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(w, h);
+        ctx.moveTo(w, 0); ctx.lineTo(0, h);
+        ctx.stroke();
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(-25 * (Math.PI / 180));
+        drawLinesAt(0, 0);
+      }
+      ctx.restore();
+    }
+
+    function handleKtpFile(file) {
+      if (!file) return;
+      if (file.size > 30 * 1024 * 1024) {
+        alert("Ukuran gambar melebihi batas aman 30 MB.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          ktpState.img = img;
+          ktpState.fileName = file.name;
+          ktpState.redactions = [];
+          updateRedactButtons();
+          $("ktpFileName").textContent = file.name;
+          $("ktpMeta").textContent = "(" + formatBytes(file.size) + " • " + img.naturalWidth + "×" + img.naturalHeight + " px)";
+          ktpDrop.classList.add("hidden");
+          ktpInfo.classList.remove("hidden");
+          ktpEmptyNotice.classList.add("hidden");
+          ktpCanvas.classList.remove("hidden");
+          btnDownloadKtp.disabled = false;
+          if (navigator.canShare) {
+            btnShareKtp.classList.remove("hidden");
+            btnShareKtp.disabled = false;
+          }
+          renderKtpCanvas();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    ktpInput.addEventListener("change", e => { if (e.target.files && e.target.files[0]) handleKtpFile(e.target.files[0]); });
+    ktpDrop.addEventListener("dragover", e => { e.preventDefault(); ktpDrop.classList.add("dragover"); });
+    ktpDrop.addEventListener("dragleave", () => ktpDrop.classList.remove("dragover"));
+    ktpDrop.addEventListener("drop", e => {
+      e.preventDefault(); ktpDrop.classList.remove("dragover");
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) handleKtpFile(e.dataTransfer.files[0]);
+    });
+
+    [ktpText, ktpSubText, ktpPattern, ktpColor, ktpIncludeDate].forEach(el => el.addEventListener("input", renderKtpCanvas));
+    ktpOpacity.addEventListener("input", () => { $("ktpOpacityVal").textContent = ktpOpacity.value + "%"; renderKtpCanvas(); });
+    ktpFontSize.addEventListener("input", () => { $("ktpSizeVal").textContent = ktpFontSize.value; renderKtpCanvas(); });
+    ktpRedactMode.addEventListener("change", () => {
+      $("ktpRedactHint").classList.toggle("hidden", !ktpRedactMode.checked);
+      ktpCanvas.style.cursor = ktpRedactMode.checked ? "crosshair" : "default";
+    });
+
+    function getKtpCanvasPos(cx, cy) {
+      const r = ktpCanvas.getBoundingClientRect();
+      return { x: (cx - r.left) * (ktpCanvas.width / r.width), y: (cy - r.top) * (ktpCanvas.height / r.height) };
+    }
+    function startKtpRedact(cx, cy) {
+      if (!ktpRedactMode.checked || !ktpState.img) return;
+      const p = getKtpCanvasPos(cx, cy);
+      ktpState.drawingRedact = true;
+      ktpState.rx0 = p.x; ktpState.ry0 = p.y; ktpState.rx1 = p.x; ktpState.ry1 = p.y;
+    }
+    function moveKtpRedact(cx, cy) {
+      if (!ktpState.drawingRedact) return;
+      const p = getKtpCanvasPos(cx, cy);
+      ktpState.rx1 = p.x; ktpState.ry1 = p.y;
+      renderKtpCanvas();
+    }
+    function endKtpRedact() {
+      if (!ktpState.drawingRedact) return;
+      ktpState.drawingRedact = false;
+      const x = Math.min(ktpState.rx0, ktpState.rx1);
+      const y = Math.min(ktpState.ry0, ktpState.ry1);
+      const w = Math.abs(ktpState.rx1 - ktpState.rx0);
+      const h = Math.abs(ktpState.ry1 - ktpState.ry0);
+      if (w > 8 && h > 8) {
+        ktpState.redactions.push({ x, y, w, h });
+        updateRedactButtons();
+      }
+      renderKtpCanvas();
+    }
+    ktpCanvas.addEventListener("mousedown", e => startKtpRedact(e.clientX, e.clientY));
+    window.addEventListener("mousemove", e => moveKtpRedact(e.clientX, e.clientY));
+    window.addEventListener("mouseup", endKtpRedact);
+    ktpCanvas.addEventListener("touchstart", e => {
+      if (!ktpRedactMode.checked) return;
+      e.preventDefault();
+      startKtpRedact(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    ktpCanvas.addEventListener("touchmove", e => {
+      if (!ktpState.drawingRedact) return;
+      e.preventDefault();
+      moveKtpRedact(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+    window.addEventListener("touchend", endKtpRedact);
+
+    btnUndoRedact.addEventListener("click", () => { ktpState.redactions.pop(); updateRedactButtons(); renderKtpCanvas(); });
+    btnClearRedact.addEventListener("click", () => { ktpState.redactions = []; updateRedactButtons(); renderKtpCanvas(); });
+
+    function exportKtpBytes(callback) {
+      const mime = $("ktpFormat").value || "image/jpeg";
+      const ext = mime === "image/png" ? ".png" : ".jpg";
+      const base = (ktpState.fileName || "ktp").replace(/.[^.]+$/, "");
+      const outName = base + "_watermarked" + ext;
+      ktpCanvas.toBlob(async blob => {
+        if (!blob) return;
+        const u8 = new Uint8Array(await blob.arrayBuffer());
+        callback(u8, outName, mime);
+      }, mime, 0.92);
+    }
+
+    btnDownloadKtp.addEventListener("click", () => {
+      exportKtpBytes((u8, name, mime) => downloadBlob(u8, name, mime));
+    });
+    btnShareKtp.addEventListener("click", () => {
+      exportKtpBytes(async (u8, name, mime) => {
+        try {
+          const shared = await shareFileNative(u8, name, mime);
+          if (!shared) downloadBlob(u8, name, mime);
+        } catch (e) {
+          if (e && e.name !== "AbortError") downloadBlob(u8, name, mime);
+        }
+      });
+    });
+
     // ===== OWASP Memory Hygiene: Zeroize sensitive buffers on demand & on page unload =====
     function wipeSensitiveMemory(showNotice) {
       try {
@@ -1582,6 +1950,22 @@
       signSuccess.classList.add("hidden");
       signErr.classList.add("hidden");
       verifyOutput.textContent = "";
+      // Also wipe KTP photo & canvas pixel buffer from RAM (NIST SP 800-88)
+      ktpState.img = null;
+      ktpState.fileName = "";
+      ktpState.redactions = [];
+      ktpInput.value = "";
+      if (ktpCanvas.width > 0) {
+        ktpCanvas.getContext("2d").clearRect(0, 0, ktpCanvas.width, ktpCanvas.height);
+        ktpCanvas.width = 0; ktpCanvas.height = 0;
+      }
+      ktpCanvas.classList.add("hidden");
+      ktpEmptyNotice.classList.remove("hidden");
+      ktpInfo.classList.add("hidden");
+      ktpDrop.classList.remove("hidden");
+      btnDownloadKtp.disabled = true;
+      btnShareKtp.disabled = true;
+      updateRedactButtons();
       updateSignButton();
       if (showNotice) {
         certErr.className = "alert-ok";

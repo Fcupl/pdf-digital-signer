@@ -1,6 +1,6 @@
 {
-  "name": "PDF Digital Signer (PKCS#12)",
-  "short_name": "PDF Signer",
+  "name": "Secure Doc Toolkit — PDF Signer & Watermark KTP",
+  "short_name": "Secure Doc",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f8fafc",
